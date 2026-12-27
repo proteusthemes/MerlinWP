@@ -343,19 +343,18 @@ function PluginManager(){
     function ContentManager(){
 
     	var body 				= $('.merlin__body');
-        var complete;
+        var complete, stop;
         var items_completed 	= 0;
         var current_item 		= "";
         var $current_node;
         var current_item_hash 	= "";
         var current_content_import_items = 1;
         var total_content_import_items = 0;
-        var progress_bar_interval;
-        var shown_errors = {};
+        var progress_bar_interval, progress_request;
 
         function ajax_callback(response) {
             var currentSpan = $current_node.find("label");
-            if(typeof response == "object" && typeof response.message === "string"){
+            if(typeof response == "object" && typeof response.message === "string" && !response.error){
                 currentSpan.addClass(response.message.toLowerCase());
 
                 if( typeof response.num_of_imported_posts !== "undefined" && 0 < total_content_import_items ) {
@@ -387,21 +386,16 @@ function PluginManager(){
                 }
             }else{
                 console.log(response);
-                // error - try again with next plugin
-                currentSpan.addClass("status--error");
+                // error - stop, so that the customer can click the import button again
+                stop();
                 show_error(response);
-                find_next();
             }
         }
 
         function show_error(response) {
             var data = response && response.responseJSON ? response.responseJSON.data : response && response.data;
-            var message = data && typeof data.message === "string" ? data.message : merlin_params.texts.something_went_wrong;
 
-            if ( ! shown_errors[ message ] ) {
-                shown_errors[ message ] = true;
-                alert( message );
-            }
+            alert( data && typeof data.message === "string" ? data.message : merlin_params.texts.import_stopped );
         }
 
         function process_current(){
@@ -452,7 +446,7 @@ function PluginManager(){
                 return false;
             }
 
-            jQuery.post(merlin_params.ajaxurl, {
+            progress_request = jQuery.post(merlin_params.ajaxurl, {
                 action: "merlin_get_total_content_import_items",
                 wpnonce: merlin_params.wpnonce,
                 selected_index: $( '.js-merlin-demo-import-select' ).val() || 0
@@ -518,6 +512,16 @@ function PluginManager(){
                     setTimeout(function(){
 				        window.location.href=btn.href;
 				    },4000);
+                };
+                stop = function(){
+                    if ( progress_request ) {
+                        progress_request.abort();
+                    }
+                    clearInterval( progress_bar_interval );
+                    $(".js-merlin-progress-bar").css("width", 0);
+                    $(".merlin__drawer--import-content").removeClass("installing").find("input").prop("disabled", false);
+                    $(".merlin__drawer--import-content__list-item").removeData("done_item").find("label").removeClass("installing success");
+                    $(btn).removeClass("merlin__button--loading").data("done-loading", "no");
                 };
                 init_content_import_progress_bar();
                 find_next();
