@@ -343,7 +343,7 @@ function PluginManager(){
     function ContentManager(){
 
     	var body 				= $('.merlin__body');
-        var complete;
+        var complete, stop;
         var items_completed 	= 0;
         var current_item 		= "";
         var $current_node;
@@ -351,7 +351,6 @@ function PluginManager(){
         var current_content_import_items = 1;
         var total_content_import_items = 0;
         var progress_bar_interval;
-        var shown_errors = {};
 
         function ajax_callback(response) {
             var currentSpan = $current_node.find("label");
@@ -387,21 +386,16 @@ function PluginManager(){
                 }
             }else{
                 console.log(response);
-                // error - try again with next plugin
-                currentSpan.addClass("status--error");
+                // error - stop, so that the customer can click the import button again
+                stop();
                 show_error(response);
-                find_next();
             }
         }
 
         function show_error(response) {
             var data = response && response.responseJSON ? response.responseJSON.data : response && response.data;
-            var message = data && typeof data.message === "string" ? data.message : merlin_params.texts.something_went_wrong;
 
-            if ( ! shown_errors[ message ] ) {
-                shown_errors[ message ] = true;
-                alert( message );
-            }
+            alert( data && typeof data.message === "string" ? data.message : merlin_params.texts.import_stopped );
         }
 
         function process_current(){
@@ -518,6 +512,13 @@ function PluginManager(){
                     setTimeout(function(){
 				        window.location.href=btn.href;
 				    },4000);
+                };
+                stop = function(){
+                    clearInterval( progress_bar_interval );
+                    $(".js-merlin-progress-bar").css("width", 0);
+                    $(".merlin__drawer--import-content").removeClass("installing").find("input").prop("disabled", false);
+                    $(".merlin__drawer--import-content__list-item").removeData("done_item").find("label").removeClass("installing success");
+                    $(btn).removeClass("merlin__button--loading").data("done-loading", "no");
                 };
                 init_content_import_progress_bar();
                 find_next();

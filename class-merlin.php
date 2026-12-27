@@ -338,8 +338,6 @@ class Merlin {
 		add_action( 'wp_ajax_merlin_update_selected_import_data_info', array( $this, 'update_selected_import_data_info' ), 10, 0 );
 		add_action( 'wp_ajax_merlin_import_finished', array( $this, 'import_finished' ), 10, 0 );
 		add_filter( 'pt-importer/new_ajax_request_response_data', array( $this, 'pt_importer_new_ajax_request_response_data' ) );
-		add_action( 'import_end', array( $this, 'after_content_import_setup' ) );
-		add_action( 'import_start', array( $this, 'before_content_import_setup' ) );
 		add_action( 'admin_init', array( $this, 'register_import_files' ) );
 	}
 
@@ -502,6 +500,7 @@ class Merlin {
 
 		$texts = array(
 			'something_went_wrong' => esc_html__( 'Something went wrong. Please refresh the page and try again!', '@@textdomain' ),
+			'import_stopped'       => esc_html__( 'The import stopped before it was finished. Please click the Import button to try again.', '@@textdomain' ),
 		);
 
 		// Localize the javascript.
@@ -1855,6 +1854,9 @@ class Merlin {
 
 		$this->verify_ajax_request();
 
+		add_action( 'import_start', array( $this, 'before_content_import_setup' ) );
+		add_action( 'import_end', array( $this, 'after_content_import_setup' ) );
+
 		$selected_import = intval( $_POST['selected_index'] );
 
 		if ( null === $content ) {
@@ -2272,6 +2274,7 @@ class Merlin {
 		} else {
 			if ( is_array( $existing ) ) {
 				$this->delete_import_files( $existing['name'] );
+				delete_transient( 'pt_importer_data' );
 			}
 
 			$this->import_file_base_name = date( 'Y-m-d__H-i-s' );
@@ -2283,7 +2286,7 @@ class Merlin {
 				'index' => $selected_import_index,
 				'name'  => $this->import_file_base_name,
 			),
-			MINUTE_IN_SECONDS
+			HOUR_IN_SECONDS
 		);
 	}
 
