@@ -350,11 +350,11 @@ function PluginManager(){
         var current_item_hash 	= "";
         var current_content_import_items = 1;
         var total_content_import_items = 0;
-        var progress_bar_interval;
+        var progress_bar_interval, progress_request;
 
         function ajax_callback(response) {
             var currentSpan = $current_node.find("label");
-            if(typeof response == "object" && typeof response.message === "string"){
+            if(typeof response == "object" && typeof response.message === "string" && !response.error){
                 currentSpan.addClass(response.message.toLowerCase());
 
                 if( typeof response.num_of_imported_posts !== "undefined" && 0 < total_content_import_items ) {
@@ -446,7 +446,7 @@ function PluginManager(){
                 return false;
             }
 
-            jQuery.post(merlin_params.ajaxurl, {
+            progress_request = jQuery.post(merlin_params.ajaxurl, {
                 action: "merlin_get_total_content_import_items",
                 wpnonce: merlin_params.wpnonce,
                 selected_index: $( '.js-merlin-demo-import-select' ).val() || 0
@@ -514,6 +514,9 @@ function PluginManager(){
 				    },4000);
                 };
                 stop = function(){
+                    if ( progress_request ) {
+                        progress_request.abort();
+                    }
                     clearInterval( progress_bar_interval );
                     $(".js-merlin-progress-bar").css("width", 0);
                     $(".merlin__drawer--import-content").removeClass("installing").find("input").prop("disabled", false);
